@@ -33,6 +33,21 @@ const transaccionController = {
     }
   },
 
+  // Movimientos de un mes (pagos, egresos de caja y transacciones manuales)
+  getPeriodo: async (req, res) => {
+    try {
+      const hoy = new Date();
+      const mes = parseInt(req.query.mes, 10) || hoy.getMonth() + 1;
+      const anio = parseInt(req.query.anio, 10) || hoy.getFullYear();
+      if (mes < 1 || mes > 12) return res.status(400).json({ error: 'Mes invalido' });
+      const movimientos = await transaccionModel.getMovimientosPeriodo(mes, anio);
+      const balance = await transaccionModel.getBalance(mes, anio);
+      res.json({ mes, anio, movimientos, balance });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+
   // Crear transacción
   create: async (req, res) => {
     try {

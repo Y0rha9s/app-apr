@@ -37,6 +37,7 @@ export const transaccionesService = {
   getAll: () => api.get('/transacciones'),
   getByTipo: (tipo) => api.get(`/transacciones/tipo/${tipo}`),
   getBalance: (mes, anio) => api.get(`/transacciones/balance?mes=${mes}&anio=${anio}`),
+  getPeriodo: (mes, anio) => api.get(`/transacciones/periodo?mes=${mes}&anio=${anio}`),
   create: (data) => api.post('/transacciones', data),
 };
 

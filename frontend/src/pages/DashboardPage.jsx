@@ -119,6 +119,7 @@ function DashboardPage() {
     { valor: '6m', label: '6 meses' },
     { valor: '1y', label: '1 año' },
   ];
+  const etiquetaRango = (RANGOS.find(r => r.valor === rango) || {}).label || "";
 
   return (
     <div>
@@ -227,7 +228,7 @@ function DashboardPage() {
           </div>
 
           {/* Gráfico de Evolución de Consumo */}
-          <Card title="📈 Evolución de Consumo (Últimos 6 Meses)">
+          <Card title={`📈 Evolución de Consumo (${etiquetaRango}, desde agosto 2026)`}>
             <ResponsiveContainer width="100%" height={350}>
               <LineChart data={evolucionConsumo}>
                 <CartesianGrid strokeDasharray="3 3" />
@@ -255,7 +256,7 @@ function DashboardPage() {
                     <th className="p-3 text-base font-semibold">#</th>
                     <th className="p-3 text-base font-semibold">Usuario</th>
                     <th className="p-3 text-base font-semibold">N° Cliente</th>
-                    <th className="p-3 text-base font-semibold">Consumo Total (3 meses)</th>
+                    <th className="p-3 text-base font-semibold">Consumo Total ({etiquetaRango})</th>
                     <th className="p-3 text-base font-semibold">Promedio Mensual</th>
                   </tr>
                 </thead>
@@ -320,7 +321,7 @@ function DashboardPage() {
                 <YAxis />
                 <Tooltip formatter={(value) => `${parseFloat(value).toFixed(1)} m³`} />
                 <Legend />
-                <Bar dataKey="consumo_total" fill="#0ea5e9" name="Consumo Total (3 meses)" />
+                <Bar dataKey="consumo_total" fill="#0ea5e9" name={`Consumo Total (${etiquetaRango})`} />
               </BarChart>
             </ResponsiveContainer>
           </Card>

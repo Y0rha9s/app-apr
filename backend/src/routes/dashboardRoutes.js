@@ -19,11 +19,13 @@ const PERIODO_CORTE = 2026 * 12 + 8;
 
 // Fragmento SQL reutilizable: filtra lecturas por (anio*12+mes) usando el mayor entre
 // el rango pedido y el piso de agosto 2026. Params: $N = mesesAtras, $N+1 = PERIODO_CORTE
+// Tambien excluye consumos negativos (lecturas mal ingresadas o medidor cambiado,
+// pendientes de corregir): un solo -10.554 m3 hundia el promedio de todo el mes.
 const filtroPeriodoLecturas = (colAnio = 'anio', colMes = 'mes', pMesesAtras = '$1', pCorte = '$2') =>
   `(${colAnio} * 12 + ${colMes}) >= GREATEST(
      EXTRACT(YEAR FROM CURRENT_DATE)::int * 12 + EXTRACT(MONTH FROM CURRENT_DATE)::int - ${pMesesAtras} + 1,
      ${pCorte}
-   )`;
+   ) AND ${colAnio.replace(/anio$/, '')}consumo_m3 >= 0`;
 
 router.get('/kpis', async (req, res) => {
   try {
@@ -113,16 +115,18 @@ router.get('/evolucion-consumo', async (req, res) => {
     // Se agrupa por los campos mes/anio (el período real de facturación), no por
     // fecha_lectura: cargas masivas históricas dejaron fecha_lectura con la fecha
     // de la carga, no la del período, lo que mezclaba meses distintos en un mismo punto.
+    // Ojo: el alias de salida "mes" (texto) tapaba la columna mes en el ORDER BY y
+    // ordenaba alfabeticamente (Aug, Nov, Oct, Sep). Por eso se califican las columnas.
     const result = await pool.query(
       `SELECT
-        TO_CHAR(TO_DATE(anio || '-' || LPAD(mes::text, 2, '0'), 'YYYY-MM'), 'Mon YYYY') as mes,
-        AVG(consumo_m3) as consumo_promedio,
-        SUM(consumo_m3) as consumo_total,
+        (ARRAY['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'])[l.mes] || ' ' || l.anio as mes,
+        AVG(l.consumo_m3) as consumo_promedio,
+        SUM(l.consumo_m3) as consumo_total,
         COUNT(*) as lecturas_totales
-       FROM lecturas
-       WHERE ${filtroPeriodoLecturas()}
-       GROUP BY anio, mes
-       ORDER BY anio ASC, mes ASC`, [mesesAtras, PERIODO_CORTE]
+       FROM lecturas l
+       WHERE ${filtroPeriodoLecturas('l.anio', 'l.mes')}
+       GROUP BY l.anio, l.mes
+       ORDER BY l.anio ASC, l.mes ASC`, [mesesAtras, PERIODO_CORTE]
     );
     res.json({ success: true, evolucion: result.rows });
   } catch (error) {
