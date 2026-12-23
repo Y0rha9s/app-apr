@@ -15,9 +15,11 @@ const ESTADOS_RECALCULABLES = ['pendiente', 'abonada', 'pagada', 'atrasada'];
 const entero = (n) => Math.round(Number(n) || 0);
 const consumoCobrable = (anterior, actual) => Math.max(0, actual - anterior);
 
+// Excepcion: con un medidor nuevo (lectura anterior 0) el 1 es una lectura real (1 m3 consumido).
+// Si se tratara como "no tomada" volveria a 0 y nunca se podria registrar (caso SEDE VILLA ALEGRE).
 function resolverLecturaActual(ingresada, anterior) {
   const valor = Number(ingresada);
-  if (valor === LECTURA_NO_TOMADA) return { lecturaActual: Number(anterior) || 0, noTomada: true };
+  if (valor === LECTURA_NO_TOMADA && (Number(anterior) || 0) > 0) return { lecturaActual: Number(anterior), noTomada: true };
   return { lecturaActual: valor, noTomada: false };
 }
 
