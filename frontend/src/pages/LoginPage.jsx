@@ -7,7 +7,12 @@ function LoginPage() {
   const [rut, setRut] = useState('');
   const [password, setPassword] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);
-  const [error, setError] = useState('');
+  // Aviso del periodo de prueba cuando se cerro una sesion de socio ya abierta
+  const [error, setError] = useState(() => {
+    const aviso = sessionStorage.getItem('aviso_login');
+    if (aviso) sessionStorage.removeItem('aviso_login');
+    return aviso || '';
+  });
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
 
@@ -70,9 +75,13 @@ function LoginPage() {
 
         {/* Formulario */}
         <div className="bg-white rounded-3xl shadow-2xl p-6 md:p-10">
-          <h2 className="text-3xl font-bold text-gray-800 mb-8 text-center">
+          <h2 className="text-3xl font-bold text-gray-800 mb-6 text-center">
             Iniciar Sesión
           </h2>
+
+          <div className="bg-amber-50 border-2 border-amber-300 text-amber-800 px-5 py-4 rounded-xl text-base mb-6">
+            🛠️ <strong>Sistema en periodo de prueba.</strong> Los usuarios se irán habilitando de a poco.
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {error && (

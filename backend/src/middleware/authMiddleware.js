@@ -1,6 +1,9 @@
 const jwt = require('jsonwebtoken');
+const pool = require('../config/database');
+const { accesoBloqueado, ROLES_CON_ACCESO, CODIGO, MENSAJE } = require('../utils/accesoPrueba');
 
-const authMiddleware = (req, res, next) => {
+const authMiddleware = async (req, res, next) => {
+  let decoded;
   try {
     // Obtener token del header
     const token = req.headers.authorization?.split(' ')[1]; // "Bearer TOKEN"
@@ -10,15 +13,27 @@ const authMiddleware = (req, res, next) => {
     }
 
     // Verificar token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    
-    // Agregar datos del usuario al request
-    req.usuario = decoded;
-    
-    next();
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
     return res.status(401).json({ error: 'Token inválido o expirado' });
   }
+
+  // Periodo de prueba: las sesiones de socios ya abiertas (los tokens no vencen) tambien se cortan.
+  // El 401 hace que el frontend cierre la sesion y muestre el aviso en el login.
+  if (!ROLES_CON_ACCESO.includes(decoded.rol)) {
+    try {
+      const { rows: [u] } = await pool.query('SELECT rol, numero_cliente FROM usuarios WHERE id = $1', [decoded.id]);
+      if (!u || await accesoBloqueado(u)) {
+        return res.status(401).json({ error: MENSAJE, codigo: CODIGO });
+      }
+    } catch (error) {
+      return res.status(503).json({ error: 'No se pudo verificar el acceso. Intenta más tarde.' });
+    }
+  }
+
+  // Agregar datos del usuario al request
+  req.usuario = decoded;
+  next();
 };
 
 // Middleware para verificar rol admin

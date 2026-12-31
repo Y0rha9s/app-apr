@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const usuarioModel = require('../models/usuarioModel');
+const { accesoBloqueado, CODIGO, MENSAJE } = require('../utils/accesoPrueba');
 
 const authController = {
   // Login
@@ -20,21 +21,19 @@ const authController = {
         return res.status(401).json({ error: 'RUT o contraseña incorrectos' });
       }
 
-      let passwordValido = false;
-      if (usuario.rol === 'admin') {
-        passwordValido = password === 'demo123';
-      } else {
-        const stored = usuario.password || '';
-        const isBcrypt = typeof stored === 'string' && stored.startsWith('$2');
-        if (isBcrypt) {
-          passwordValido = await bcrypt.compare(password, stored);
-        } else {
-          passwordValido = password === stored;
-        }
-      }
-      
+      // Todos los roles (admin incluido) se validan contra el hash bcrypt guardado en la base.
+      // Antes cualquier admin entraba con la clave fija 'demo123'. Una clave guardada sin hash
+      // no se acepta: todas las altas de usuarios la guardan con bcrypt.
+      const stored = typeof usuario.password === 'string' ? usuario.password : '';
+      const passwordValido = stored.startsWith('$2') && await bcrypt.compare(String(password), stored);
+
       if (!passwordValido) {
         return res.status(401).json({ error: 'RUT o contraseña incorrectos' });
+      }
+
+      // Periodo de prueba: los socios no entran aunque la contrasena sea correcta.
+      if (await accesoBloqueado(usuario)) {
+        return res.status(403).json({ error: MENSAJE, codigo: CODIGO });
       }
 
       // Generar token JWT

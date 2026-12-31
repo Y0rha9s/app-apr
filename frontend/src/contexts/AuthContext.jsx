@@ -52,6 +52,10 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       // Token vencido o invalido: la sesion ya no sirve, hay que volver a iniciar sesion
       if (error.response?.status === 401) {
+        // Periodo de prueba: se guarda el aviso para mostrarlo en el login
+        if (error.response?.data?.codigo === 'PERIODO_PRUEBA') {
+          sessionStorage.setItem('aviso_login', error.response.data.error);
+        }
         logout();
         return;
       }
